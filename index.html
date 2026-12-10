@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ULTIMATE SUPERNOVA v4.3 | Pro Edition</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --primary: #00f2fe;
+            --secondary: #4facfe;
+            --accent: #f093fb;
+            --bg: #0f172a;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: white;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 15px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.3);
+            border-bottom: 1px solid var(--primary);
+            text-shadow: 0 0 10px var(--primary);
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            padding: 20px;
+            flex: 1;
+            height: calc(100vh - 160px);
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .video-wrapper {
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #000;
+            border: 2px solid var(--glass);
+        }
+
+        video { width: 100%; height: 100%; object-fit: cover; }
+
+        .label {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.6);
+            padding: 5px 12px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .chat-box {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 15px;
+        }
+
+        .message {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            max-width: 85%;
+            word-wrap: break-word;
+        }
+
+        .msg-received { background: var(--glass); align-self: flex-start; }
+        .msg-sent { background: var(--secondary); align-self: flex-end; margin-left: auto; }
+
+        .input-area {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        input[type="text"], input[type="file"] {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--glass);
+            padding: 10px;
+            border-radius: 10px;
+            color: white;
+            outline: none;
+        }
+
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .btn-primary { background: var(--primary); color: #000; }
+        .btn-primary:hover { box-shadow: 0 0 15px var(--primary); }
+
+        .controls {
+            padding: 10px 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .btn-host { background: var(--accent); color: white; }
+        .btn-guest { background: var(--secondary); color: white; }
+
+        .status-bar {
+            padding: 10px 20px;
+            background: rgba(0,0,0,0.4);
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #my-id-display { color: var(--primary); font-weight: bold; }
+
+        @media (max-width: 900px) {
+            .main-container { grid-template-columns: 1fr; }
+            .video-grid { grid-template-columns: 1fr; height: 350px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>ULTIMATE SUPERNOVA v4.3</header>
+
+<div class="controls">
+    <button class="btn btn-host" onclick="becomeHost()">🏠 ساخت اتاق (میزبان)</button>
+    <button class="btn btn-guest" onclick="joinAsGuest()">🤝 اتصال به اتاق (مهمان)</button>
+</div>
+
+<div class="main-container">
+    <div class="video-grid">
+        <div class="video-wrapper">
+            <video id="local-video" autoplay playsinline muted></video>
+            <div class="label">شما (Local)</div>
+        </div>
+        <div class="video-wrapper">
+            <video id="remote-video" autoplay playsinline></video>
+            <div class="label">دوست (Remote)</div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="chat-box" id="chat-box">
+            <div class="message msg-received">خوش آمدید! ابتدا یکی از گزینه‌های میزبان یا مهمان را انتخاب کنید.</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="chat-input" placeholder="پیام خود را بنویسید...">
+            <input type="file" id="file-input" style="display:none">
+            <div style="display:flex; gap:5px;">
+                <button class="btn btn-primary" onclick="document.getElementById('file-input').click()">📎 فایل</button>
+                <button class="btn btn-primary" id="send-chat-btn">ارسال</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="status-bar">
+    <div>ID من: <span id="my-id-display">تنظیم نشده</span></div>
+    <div id="connection-status">وضعیت: منتظر انتخاب نقش</div>
+</div>
+
+<script>
+    // STUN Servers (Cloudflare & Akamai ONLY - No Google)
+    const STUN_SERVERS = [
+        { urls: 'stun:stun.cloudflare.com:3478' },
+        { urls: 'stun:stun.akamai.com:3478' }
+    ];
+
+    let peer = null;
+    let conn; 
+    let localStream;
+    let currentCall;
+
+    const myIdDisplay = document.getElementById('my-id-display');
+    const chatBox = document.getElementById('chat-box');
+    const chatInput = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('send-chat-btn');
+    const fileInput = document.getElementById('file-input');
+    const statusText = document.getElementById('connection-status');
+
+    async function initMedia() {
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({
+                video: { width: 640, height: 480, frameRate: 15 },
+                audio: { echoCancellation: true, noiseSuppression: true }
+            });
+            document.getElementById('local-video').srcObject = localStream;
+        } catch (err) {
+            console.error('Media Error:', err);
+            alert('خطا در دسترسی به دوربین/میکروفون!');
+        }
+    }
+    initMedia();
+
+    // --- 1. HOST LOGIC (میزبان) ---
+    function becomeHost() {
+        const customId = prompt("یک شناسه (ID) دلخواه برای اتاق خود وارد کنید:");
+        if (!customId) return;
+
+        if (peer) peer.destroy();
+
+        peer = new Peer(customId, { config: { 'iceServers': STUN_SERVERS } });
+
+        peer.on('open', (id) => {
+            myIdDisplay.innerText = id;
+            statusText.innerText = "وضعیت: میزبان (آماده دریافت ارتباط)";
+            appendMessage(`اتاق با شناسه "${id}" ساخته شد. به دوستت بگو این ID را وارد کند.`, 'received');
+        });
+
+        peer.on('error', (err) => {
+            alert("خطا: این ID قبلاً استفاده شده یا شبکه مشکل دارد. لطفاً یک ID دیگر امتحان کنید.");
+            console.error(err);
+        });
+
+        peer.on('connection', (connection) => {
+            conn = connection;
+            setupDataListeners();
+            statusText.innerText = "وضعیت: متصل به مهمان (چت فعال)";
+        });
+
+        peer.on('call', (call) => {
+            call.answer(localStream);
+            setupCall(call);
+            statusText.innerText = "وضعیت: در تماس تصویری با مهمان";
+        });
+    }
+
+    // --- 2. GUEST LOGIC (مهمان) ---
+    function joinAsGuest() {
+        const hostId = prompt("شناسه (ID) میزبان را وارد کنید تا به او متصل شوید:");
+        if (!hostId) return;
+
+        if (peer) peer.destroy();
+
+        peer = new Peer({ config: { 'iceServers': STUN_SERVERS } });
+
+        peer.on('open', (id) => {
+            myIdDisplay.innerText = id;
+            statusText.innerText = "وضعیت: در حال اتصال به میزبان...";
+
+            conn = peer.connect(hostId);
+            setupDataListeners();
+
+            const call = peer.call(hostId, localStream);
+            setupCall(call);
+        });
+
+        peer.on('error', (err) => {
+            alert("خطا در اتصال! بررسی کنید ID میزبان را درست وارد کرده باشید.");
+            console.error(err);
+        });
+    }
+
+    function setupCall(call) {
+        currentCall = call;
+        call.on('stream', (remoteStream) => {
+            document.getElementById('remote-video').srcObject = remoteStream;
+            statusText.innerText = "وضعیت: ارتباط صوتی و تصویری برقرار شد! 🚀";
+        });
+    }
+
+    function setupDataListeners() {
+        conn.on('data', (data) => {
+            if (data.type === 'text') {
+                appendMessage(data.content, 'received');
+            } else if (data.type === 'file') {
+                appendMessage(`📁 فایل دریافت شد: ${data.name}`, 'received');
+                downloadFile(data.blob, data.name);
+            }
+        });
+        conn.on('open', () => {
+            appendMessage("اتصال چت برقرار شد!", "received");
+        });
+    }
+
+    sendBtn.onclick = () => {
+        const msg = chatInput.value;
+        if (msg && conn && conn.open) {
+            conn.send({ type: 'text', content: msg });
+            appendMessage(msg, 'sent');
+            chatInput.value = '';
+        } else {
+            alert("ابتدا باید به کسی متصل شوید!");
+        }
+    };
+
+    fileInput.onchange = (e) => {
+        const file = e.target.files.files[0] || e.target.files[0];
+        if (file && conn && conn.open) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                conn.send({ type: 'file', name: file.name, blob: reader.result });
+                appendMessage(`📤 ارسال فایل: ${file.name}`, 'sent');
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    function appendMessage(text, type) {
+        const div = document.createElement('div');
+        div.className = `message msg-${type}`;
+        div.innerText = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function downloadFile(dataUrl, name) {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = name;
+        a.click();
+    }
+</script>
+</body>
+</html>
